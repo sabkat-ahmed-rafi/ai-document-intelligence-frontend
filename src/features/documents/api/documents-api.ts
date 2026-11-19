@@ -1,6 +1,8 @@
 import { apiSlice } from "@/store/services/api-slice";
 import {
   ApiResponse,
+  ChunkSearchRequest,
+  ChunkSearchResult,
   DocumentBatchUploadResponse,
   DocumentDetail,
   DocumentListResponse,
@@ -86,6 +88,15 @@ export const documentsApi = apiSlice.injectEndpoints({
         { type: "Documents", id: `SUMMARY_${documentId}` },
       ],
     }),
+
+    // 7. Hybrid Semantic & Vector Search
+    searchDocuments: builder.mutation<ApiResponse<ChunkSearchResult[]>, ChunkSearchRequest>({
+      query: (payload) => ({
+        url: "/documents/search",
+        method: "POST",
+        body: payload,
+      }),
+    }),
   }),
 });
 
@@ -96,4 +107,5 @@ export const {
   useProcessDocumentMutation,
   useGetDocumentSummaryQuery,
   useGenerateDocumentSummaryMutation,
+  useSearchDocumentsMutation,
 } = documentsApi;

@@ -5,3 +5,5 @@ export * from "./components/document-status-badge";
 export * from "./components/document-upload-modal";
 export * from "./components/document-detail-modal";
 export * from "./components/document-list";
+export * from "./components/search/document-search-toolbar";
+export * from "./components/search/semantic-search-results";

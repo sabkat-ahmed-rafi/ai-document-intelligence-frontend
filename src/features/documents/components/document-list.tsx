@@ -3,23 +3,28 @@
 import React, { useState, useMemo, useEffect } from "react";
 import {
   FileText,
-  Search,
-  UploadCloud,
   File,
   Image as ImageIcon,
   Folder,
-  Filter,
   AlertCircle,
   RotateCw,
+  UploadCloud,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DocumentStatusBadge } from "./document-status-badge";
 import { DocumentUploadModal } from "./document-upload-modal";
 import { DocumentDetailModal } from "./document-detail-modal";
-import { useListDocumentsQuery, useProcessDocumentMutation } from "../api/documents-api";
+import { DocumentSearchToolbar } from "./search/document-search-toolbar";
+import { SemanticSearchResults } from "./search/semantic-search-results";
+import {
+  useListDocumentsQuery,
+  useProcessDocumentMutation,
+  useSearchDocumentsMutation,
+} from "../api/documents-api";
 import { useListCollectionsQuery } from "@/features/collections/api/collections-api";
 import { formatBytes, getFileCategory } from "../utils/file-helpers";
 import { Button } from "@/components/ui/button";
+import { ChunkSearchResult, SearchMode } from "../types";
 
 interface DocumentListProps {
   initialCollectionId?: string;
@@ -34,6 +39,34 @@ export function DocumentList({ initialCollectionId, onOpenUpload }: DocumentList
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [retryingDocId, setRetryingDocId] = useState<string | null>(null);
+
+  // Semantic AI Search State
+  const [isAiSearch, setIsAiSearch] = useState(false);
+  const [semanticQuery, setSemanticQuery] = useState("");
+  const [searchMode, setSearchMode] = useState<SearchMode>("hybrid");
+  const [searchResults, setSearchResults] = useState<ChunkSearchResult[] | null>(null);
+
+  const [searchDocuments, { isLoading: isSearching }] = useSearchDocumentsMutation();
+
+  const handleExecuteSemanticSearch = async () => {
+    if (!semanticQuery.trim()) return;
+    try {
+      const res = await searchDocuments({
+        query: semanticQuery.trim(),
+        mode: searchMode,
+        collection_id: selectedCollectionId || null,
+        limit: 10,
+      }).unwrap();
+      setSearchResults(res.data);
+    } catch {
+      toast.error("Semantic search failed. Check backend connection or try keyword mode.");
+    }
+  };
+
+  const handleClearSemanticSearch = () => {
+    setSearchResults(null);
+    setSemanticQuery("");
+  };
 
   // Collections list for filtering
   const { data: collectionsRes } = useListCollectionsQuery();
@@ -111,6 +144,12 @@ export function DocumentList({ initialCollectionId, onOpenUpload }: DocumentList
     return map;
   }, [collections]);
 
+  const documentsMap = useMemo(() => {
+    const map = new Map<string, (typeof rawDocuments)[0]>();
+    rawDocuments.forEach((d) => map.set(d.id, d));
+    return map;
+  }, [rawDocuments]);
+
   const handleOpenUpload = () => {
     if (onOpenUpload) {
       onOpenUpload();
@@ -136,50 +175,41 @@ export function DocumentList({ initialCollectionId, onOpenUpload }: DocumentList
   return (
     <div className="space-y-4">
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Search Input */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400 z-10 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search documents by title or filename..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-stone-300 dark:border-stone-800 bg-white dark:bg-[#141210] pl-10 pr-4 py-2 text-xs text-stone-900 dark:text-stone-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition-colors shadow-2xs"
-          />
-        </div>
+      <DocumentSearchToolbar
+        isAiSearch={isAiSearch}
+        onToggleAiSearch={(active) => {
+          setIsAiSearch(active);
+          if (!active) {
+            setSearchResults(null);
+          }
+        }}
+        filterQuery={searchQuery}
+        onFilterQueryChange={setSearchQuery}
+        semanticQuery={semanticQuery}
+        onSemanticQueryChange={setSemanticQuery}
+        searchMode={searchMode}
+        onSearchModeChange={setSearchMode}
+        onExecuteSemanticSearch={handleExecuteSemanticSearch}
+        isSearching={isSearching}
+        collections={collections}
+        selectedCollectionId={selectedCollectionId}
+        onSelectCollection={setSelectedCollectionId}
+        totalDocsCount={rawDocuments.length}
+        onOpenUpload={handleOpenUpload}
+      />
 
-        {/* Filter by Collection & Upload Button */}
-        <div className="flex items-center gap-2.5">
-          <div className="relative">
-            <select
-              value={selectedCollectionId}
-              onChange={(e) => setSelectedCollectionId(e.target.value)}
-              className="appearance-none rounded-xl border border-stone-300 dark:border-stone-800 bg-white dark:bg-[#141210] pl-3 pr-8 py-2 text-xs text-stone-700 dark:text-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 shadow-2xs cursor-pointer"
-            >
-              <option value="">All Collections ({rawDocuments.length})</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <Filter className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400 pointer-events-none" />
-          </div>
-
-          <Button
-            size="sm"
-            onClick={handleOpenUpload}
-            className="gap-1.5 text-xs shadow-xs"
-          >
-            <UploadCloud className="h-4 w-4" />
-            <span>Upload Document</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Loading Skeleton */}
-      {isLoading ? (
+      {/* Render View: AI Semantic Search Results vs Standard Document Grid */}
+      {isAiSearch && (searchResults !== null || isSearching) ? (
+        <SemanticSearchResults
+          results={searchResults || []}
+          isLoading={isSearching}
+          searchQuery={semanticQuery}
+          searchMode={searchMode}
+          documentsMap={documentsMap}
+          onSelectDocument={(docId) => setSelectedDocId(docId)}
+          onClearSearch={handleClearSemanticSearch}
+        />
+      ) : isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div

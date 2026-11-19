@@ -50,6 +50,7 @@ All unauthenticated requests triggering `HTTP 401` are intercepted in `src/store
 | `/documents/{id}/process` | `POST` | `?run_in_background=true` | Re-triggers parsing, chunking, and embedding |
 | `/documents/{id}/summary` | `GET` | *Path Param* | Retrieves pre-generated executive summary and structured entity catalog |
 | `/documents/{id}/summarize` | `POST` | *Path Param* | Generates on-demand executive summary from parsed chunks |
+| `/documents/search` | `POST` | `{ query, mode: "hybrid" \| "vector" \| "keyword", collection_id?, limit: 10 }` | Hybrid semantic vector search & BM25 full-text chunk retrieval with RRF ranking |
 
 ---
 
