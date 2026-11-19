@@ -97,6 +97,20 @@ export const documentsApi = apiSlice.injectEndpoints({
         body: payload,
       }),
     }),
+
+    // 8. Delete Document
+    deleteDocument: builder.mutation<ApiResponse<{ document_id: string }>, string>({
+      query: (documentId) => ({
+        url: `/documents/${documentId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, documentId) => [
+        { type: "Documents", id: documentId },
+        { type: "Documents", id: "LIST" },
+        { type: "Documents", id: `SUMMARY_${documentId}` },
+        { type: "Collections", id: "LIST" },
+      ],
+    }),
   }),
 });
 
@@ -108,4 +122,5 @@ export const {
   useGetDocumentSummaryQuery,
   useGenerateDocumentSummaryMutation,
   useSearchDocumentsMutation,
+  useDeleteDocumentMutation,
 } = documentsApi;

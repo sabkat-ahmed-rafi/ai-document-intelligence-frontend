@@ -9,6 +9,7 @@ import {
   AlertCircle,
   RotateCw,
   UploadCloud,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DocumentStatusBadge } from "./document-status-badge";
@@ -20,9 +21,11 @@ import {
   useListDocumentsQuery,
   useProcessDocumentMutation,
   useSearchDocumentsMutation,
+  useDeleteDocumentMutation,
 } from "../api/documents-api";
 import { useListCollectionsQuery } from "@/features/collections/api/collections-api";
 import { formatBytes, getFileCategory } from "../utils/file-helpers";
+import { streamUserDocumentsProgress } from "../utils/sse-progress";
 import { Button } from "@/components/ui/button";
 import { ChunkSearchResult, SearchMode } from "../types";
 
@@ -85,25 +88,55 @@ export function DocumentList({ initialCollectionId, onOpenUpload }: DocumentList
   );
 
   const [processDocument] = useProcessDocumentMutation();
+  const [deleteDocument] = useDeleteDocumentMutation();
+
+  const handleDeleteDocument = async (e: React.MouseEvent, docId: string, title: string) => {
+    e.stopPropagation();
+    if (
+      !window.confirm(
+        `Are you sure you want to delete "${title}"? This will purge all parsed chunks, vector embeddings, and storage files.`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await deleteDocument(docId).unwrap();
+      toast.success("Document deleted successfully");
+    } catch {
+      toast.error("Failed to delete document. Please try again.");
+    }
+  };
 
   const rawDocuments = useMemo(
     () => documentsRes?.data?.documents ?? [],
     [documentsRes?.data?.documents]
   );
 
-  // Auto-poll ONLY if there is at least one active document (pending or processing)
   const hasActiveProcessing = useMemo(() => {
     return rawDocuments.some((doc) => doc.status === "pending" || doc.status === "processing");
   }, [rawDocuments]);
 
+  // Real-time SSE streaming for document status & pipeline events (replaces polling)
   useEffect(() => {
     if (!hasActiveProcessing) return;
 
-    const intervalId = setInterval(() => {
-      refetch();
-    }, 3500);
+    const abortController = new AbortController();
 
-    return () => clearInterval(intervalId);
+    streamUserDocumentsProgress(
+      (event) => {
+        if (event.is_terminal || event.status === "completed" || event.status === "failed") {
+          refetch();
+        }
+      },
+      {
+        signal: abortController.signal,
+      }
+    );
+
+    return () => {
+      abortController.abort();
+    };
   }, [hasActiveProcessing, refetch]);
 
   // Client-side search filtering
@@ -270,15 +303,27 @@ export function DocumentList({ initialCollectionId, onOpenUpload }: DocumentList
                 className="group relative flex flex-col justify-between rounded-2xl border border-stone-300/80 dark:border-stone-800 bg-white dark:bg-[#141210] p-4 shadow-xs transition-all duration-150 ease-out hover:border-stone-400 dark:hover:border-stone-700 hover:shadow-md cursor-pointer active:scale-[0.99]"
               >
                 <div>
-                  {/* Top Header: File Icon + Status Badge */}
+                  {/* Top Header: File Icon + Status Badge + Actions */}
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="h-9 w-9 shrink-0 rounded-xl bg-stone-100 dark:bg-stone-900/90 border border-stone-200 dark:border-stone-800 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform duration-150">
                       {getFileIcon(doc.mime_type, doc.original_filename)}
                     </div>
-                    <DocumentStatusBadge
-                      status={doc.status}
-                      errorMessage={doc.error_message}
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <DocumentStatusBadge
+                        status={doc.status}
+                        errorMessage={doc.error_message}
+                      />
+                      <button
+                        type="button"
+                        title="Delete Document"
+                        onClick={(e) =>
+                          handleDeleteDocument(e, doc.id, doc.title || doc.original_filename)
+                        }
+                        className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Title & Filename */}

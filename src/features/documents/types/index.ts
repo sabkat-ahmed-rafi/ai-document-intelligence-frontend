@@ -1,5 +1,49 @@
 export type DocumentStatus = "pending" | "processing" | "completed" | "failed";
 
+export type DocumentProcessingStage =
+  | "starting"
+  | "downloading"
+  | "parsing"
+  | "chunking"
+  | "embedding"
+  | "summarizing"
+  | "completed"
+  | "failed";
+
+export interface DocumentProgressEvent {
+  document_id: string;
+  user_id: string;
+  status: DocumentStatus | string;
+  stage: DocumentProcessingStage | string;
+  progress: number;
+  message: string;
+  total_chunks?: number;
+  error_message?: string | null;
+  metadata?: Record<string, unknown> | null;
+  timestamp?: string;
+  is_terminal?: boolean;
+}
+
+export interface DocumentSummaryObject {
+  executive_summary: string;
+  key_takeaways?: string[];
+  entities?: {
+    parties?: string[];
+    dates?: string[];
+    key_dates?: string[];
+    monetary_amounts?: string[];
+    financial_values?: string[];
+    document_type?: string;
+    classification?: string;
+    topics?: string[];
+    [key: string]: unknown;
+  };
+  model?: string;
+  provider?: string;
+  execution_time_ms?: number;
+  generated_at?: string;
+}
+
 export interface DocumentDetail {
   id: string;
   user_id: string;
@@ -16,12 +60,15 @@ export interface DocumentDetail {
     chunk_count?: number;
     token_count?: number;
     tables_count?: number;
-    summary?: string;
+    summary?: string | DocumentSummaryObject | null;
     entities?: {
       classification?: string;
+      document_type?: string;
       parties?: string[];
       key_dates?: string[];
+      dates?: string[];
       financial_values?: string[];
+      monetary_amounts?: string[];
       topics?: string[];
       [key: string]: unknown;
     };
@@ -64,12 +111,16 @@ export interface DocumentListResponse {
 export interface DocumentSummaryResponse {
   document_id: string;
   title: string;
-  summary: string;
+  has_summary?: boolean;
+  summary: string | DocumentSummaryObject | null;
   entities?: {
     classification?: string;
+    document_type?: string;
     parties?: string[];
     key_dates?: string[];
+    dates?: string[];
     financial_values?: string[];
+    monetary_amounts?: string[];
     topics?: string[];
     [key: string]: unknown;
   };

@@ -11,18 +11,24 @@ import {
   AlertCircle,
   RotateCw,
   Clock,
+  CheckCircle2,
+  FileCheck2,
 } from "lucide-react";
-import { DocumentDetail } from "../../types";
+import { DocumentDetail, DocumentSummaryObject } from "../../types";
 import { Button } from "@/components/ui/button";
 
 interface SummaryData {
   title?: string;
-  summary?: string;
+  summary?: string | DocumentSummaryObject | null;
   entities?: {
     parties?: string[];
+    dates?: string[];
     key_dates?: string[];
+    monetary_amounts?: string[];
     financial_values?: string[];
     topics?: string[];
+    document_type?: string;
+    classification?: string;
     [key: string]: unknown;
   };
 }
@@ -88,34 +94,150 @@ export function DocumentSummaryTab({
     );
   }
 
-  if (summaryData?.summary) {
+  // Safely extract string summary and structured catalog from object or string
+  const summaryObj =
+    typeof summaryData?.summary === "object" && summaryData?.summary !== null
+      ? summaryData.summary
+      : null;
+
+  const executiveSummaryText =
+    typeof summaryData?.summary === "string"
+      ? summaryData.summary
+      : summaryObj?.executive_summary || "";
+
+  const keyTakeaways = Array.isArray(summaryObj?.key_takeaways)
+    ? summaryObj.key_takeaways
+    : [];
+
+  const rawEntities =
+    (summaryObj?.entities as Record<string, unknown> | undefined) ||
+    (summaryData?.entities as Record<string, unknown> | undefined) ||
+    (doc.doc_metadata?.entities as Record<string, unknown> | undefined) ||
+    {};
+
+  const parties = Array.isArray(rawEntities.parties) ? (rawEntities.parties as string[]) : [];
+  const dates = Array.isArray(rawEntities.dates)
+    ? (rawEntities.dates as string[])
+    : Array.isArray(rawEntities.key_dates)
+    ? (rawEntities.key_dates as string[])
+    : [];
+  const financialValues = Array.isArray(rawEntities.monetary_amounts)
+    ? (rawEntities.monetary_amounts as string[])
+    : Array.isArray(rawEntities.financial_values)
+    ? (rawEntities.financial_values as string[])
+    : [];
+  const topics = Array.isArray(rawEntities.topics) ? (rawEntities.topics as string[]) : [];
+  const docType =
+    typeof rawEntities.document_type === "string"
+      ? (rawEntities.document_type as string)
+      : typeof rawEntities.classification === "string"
+      ? (rawEntities.classification as string)
+      : null;
+
+  const hasEntities =
+    parties.length > 0 ||
+    dates.length > 0 ||
+    financialValues.length > 0 ||
+    topics.length > 0 ||
+    Boolean(docType);
+
+  const isLlmError =
+    executiveSummaryText.toLowerCase().includes("encountered an error") ||
+    executiveSummaryText.toLowerCase().includes("error code:");
+
+  if (executiveSummaryText) {
     return (
       <div className="space-y-4">
-        {/* Executive Summary Card */}
-        <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4 shadow-2xs space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono text-amber-700 dark:text-amber-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Executive Summary</span>
+        {/* If the summary recorded an LLM generation error */}
+        {isLlmError ? (
+          <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30 space-y-2.5 text-xs">
+            <div className="flex items-center gap-1.5 font-bold font-mono text-amber-800 dark:text-amber-300">
+              <AlertCircle className="h-4 w-4" />
+              <span>Summary Generation Notice</span>
+            </div>
+            <p className="text-stone-700 dark:text-stone-300 leading-relaxed font-sans">
+              The AI summarizer encountered an issue during synthesis. You can re-trigger summary generation at any time.
+            </p>
+            <Button
+              size="sm"
+              onClick={onGenerateSummary}
+              disabled={isGeneratingSummary}
+              className="gap-1.5 text-xs bg-amber-600 hover:bg-amber-500 text-white"
+            >
+              {isGeneratingSummary ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Synthesizing...</span>
+                </>
+              ) : (
+                <>
+                  <RotateCw className="h-3.5 w-3.5" />
+                  <span>Regenerate Summary</span>
+                </>
+              )}
+            </Button>
           </div>
-          <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-line">
-            {summaryData.summary}
-          </p>
-        </div>
+        ) : (
+          /* Executive Summary Card */
+          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4 shadow-2xs space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono text-amber-700 dark:text-amber-400">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Executive Summary</span>
+              </div>
+              {summaryObj?.model && (
+                <span className="text-[10px] font-mono text-stone-400">
+                  {summaryObj.model}
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-line">
+              {executiveSummaryText}
+            </p>
+          </div>
+        )}
+
+        {/* Key Takeaways */}
+        {keyTakeaways.length > 0 && (
+          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/60 p-4 space-y-2 shadow-2xs">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-mono text-stone-800 dark:text-stone-200">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+              <span>Key Takeaways</span>
+            </div>
+            <ul className="space-y-1.5 text-xs text-stone-700 dark:text-stone-300">
+              {keyTakeaways.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Extracted Structured Entities */}
-        {summaryData.entities && (
+        {hasEntities && (
           <div className="space-y-3">
-            <h4 className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
-              Extracted Structured Catalog
-            </h4>
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
+                Extracted Structured Catalog
+              </h4>
+              {docType && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 font-mono text-[10px]">
+                  <FileCheck2 className="h-3 w-3" />
+                  <span>{docType}</span>
+                </span>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              {summaryData.entities.parties && summaryData.entities.parties.length > 0 && (
+              {parties.length > 0 && (
                 <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/60 p-3 space-y-1.5">
                   <span className="flex items-center gap-1.5 font-mono text-stone-500 dark:text-stone-400">
                     <Users className="h-3.5 w-3.5 text-blue-500" /> Parties Involved
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {summaryData.entities.parties.map((p, i) => (
+                    {parties.map((p, i) => (
                       <span
                         key={i}
                         className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-mono text-[11px]"
@@ -127,13 +249,13 @@ export function DocumentSummaryTab({
                 </div>
               )}
 
-              {summaryData.entities.key_dates && summaryData.entities.key_dates.length > 0 && (
+              {dates.length > 0 && (
                 <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/60 p-3 space-y-1.5">
                   <span className="flex items-center gap-1.5 font-mono text-stone-500 dark:text-stone-400">
                     <Calendar className="h-3.5 w-3.5 text-amber-500" /> Key Dates
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {summaryData.entities.key_dates.map((d, i) => (
+                    {dates.map((d, i) => (
                       <span
                         key={i}
                         className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-mono text-[11px]"
@@ -145,13 +267,13 @@ export function DocumentSummaryTab({
                 </div>
               )}
 
-              {summaryData.entities.financial_values && summaryData.entities.financial_values.length > 0 && (
+              {financialValues.length > 0 && (
                 <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/60 p-3 space-y-1.5">
                   <span className="flex items-center gap-1.5 font-mono text-stone-500 dark:text-stone-400">
                     <DollarSign className="h-3.5 w-3.5 text-emerald-500" /> Financial Values
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {summaryData.entities.financial_values.map((v, i) => (
+                    {financialValues.map((v, i) => (
                       <span
                         key={i}
                         className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/40 font-mono text-[11px]"
@@ -163,13 +285,13 @@ export function DocumentSummaryTab({
                 </div>
               )}
 
-              {summaryData.entities.topics && summaryData.entities.topics.length > 0 && (
+              {topics.length > 0 && (
                 <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/60 p-3 space-y-1.5">
                   <span className="flex items-center gap-1.5 font-mono text-stone-500 dark:text-stone-400">
                     <Tag className="h-3.5 w-3.5 text-violet-500" /> Topics & Domain
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {summaryData.entities.topics.map((t, i) => (
+                    {topics.map((t, i) => (
                       <span
                         key={i}
                         className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 font-mono text-[11px]"
