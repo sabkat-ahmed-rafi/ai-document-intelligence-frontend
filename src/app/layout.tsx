@@ -3,9 +3,9 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
-  title: "DocIntel AI — Verifiable Document Intelligence",
+  title: "DocIntel AI — Ask Questions Across Your Documents",
   description:
-    "Next-generation conversational retrieval, multimodal layout understanding, and verifiable citation search across complex knowledge bases.",
+    "Upload PDFs, contracts, and reports, ask questions in plain English, and verify every answer with direct page references.",
 };
 
 const antiFOUCScript = `

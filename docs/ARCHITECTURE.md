@@ -1,106 +1,53 @@
-# Frontend Architecture & Design System
+# Architecture & Conventions
 
-## 1. System Overview
+## Folder Layout
 
-DocIntel AI is built with **Next.js 16 (App Router)**, **TypeScript**, **Redux Toolkit Query (RTK Query)**, and **Tailwind CSS v4**. The application follows a **feature-driven modular architecture** designed around high-performance real-time interactions, streaming Server-Sent Events (SSE), and a custom dual-theme design system (**Warm Cream** light mode and **Obsidian** dark mode).
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                          Next.js 16 App Router                         │
-│  src/app/(auth)/* (Login, Register, Forgot)   src/app/dashboard/page   │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Feature-Driven Modules                          │
-│   src/features/auth         src/features/collections                   │
-│   src/features/documents    src/features/chat                          │
-│   src/features/home         src/features/theme                         │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                     State & Network Infrastructure                     │
-│  • Redux Toolkit Query (api-slice) with Auth Mutex Re-Authentication   │
-│  • Native SSE Streaming Async Generator (ReadableStream / TextDecoder) │
-│  • React 19 useSyncExternalStore Theme Subscription Guard             │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ HTTP / SSE via Next.js Proxy
-                                    ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│               FastAPI Backend + PostgreSQL / Supabase                  │
-│       HTTP-Only JWT Cookies • Docling Parser • pgvector + BM25         │
-└────────────────────────────────────────────────────────────────────────┘
+```text
+src/
+├── app/                  # Thin Next.js 16 App Router pages & layouts only
+│   ├── (auth)/           # /login, /register, /forgot-password
+│   └── dashboard/        # Nested layout (WorkspaceShell)
+│       ├── page.tsx      # /dashboard (New chat)
+│       ├── chat/[threadId]/page.tsx  # /dashboard/chat/:threadId (Active conversation)
+│       └── library/page.tsx          # /dashboard/library (Collections & documents)
+├── components/           # App-wide providers, theme toggle, and UI primitives (ui/)
+├── config/               # Environment variables (env.ts)
+├── lib/                  # Shared utilities (sse-client.ts, error-utils.ts, utils.ts)
+├── store/                # Redux store & RTK Query base apiSlice
+└── features/             # Self-contained domain modules
+    ├── auth/             # Login, register, settings + sub-feature: password-reset/
+    ├── chat/             # Sub-features: sidebar/, conversation/, citations/
+    ├── collections/      # Collection CRUD modals & list
+    ├── dashboard/        # Workspace shell & library view
+    ├── documents/        # Document list + sub-features: upload/, search/, detail/
+    └── home/             # Landing page + sub-feature: demo-inspector/
 ```
 
----
+## Core Rules
 
-## 2. Directory Structure
+1. **Feature-first, sub-feature-ready**: Every domain lives in `src/features/<name>/`. When a feature contains distinct capabilities (for example, `documents` has `upload`, `search`, and `detail`), each sub-feature lives under `features/<sub-feature>/` with its own `hooks/`, `components/`, `utils/`, and `types/`.
+2. **Separation of concerns**: Business logic, API calls, form state, and side-effects belong in `hooks/`. Components in `components/` should stay purely presentational.
+3. **150-line file limit**: Every source file under `src/` must stay at or below 150 lines. When a file grows past 150 lines, split out a custom hook, a helper in `utils/`, or a focused sub-component.
+4. **Thin route files**: Files under `src/app/` only wire routes to feature views (e.g., `HomeView`, `DashboardView`, `LoginView`).
+5. **Direct imports over heavy barrels**: Inside features, prefer direct relative imports (`../hooks/...`, `../../components/...`) to keep bundles lean and avoid circular dependencies.
 
-```
-ai-document-intelligence-frontend/
-├── docs/                             # Production Architecture & Testing Playbooks
-│   ├── ARCHITECTURE.md               # System design, state & UI patterns
-│   ├── API_INTEGRATION.md            # Backend endpoint contracts & SSE protocol
-│   └── TESTING_GUIDE.md              # End-to-end testing playbook
-├── public/                           # Static assets & platform API postman spec
-├── src/
-│   ├── app/                          # Next.js 16 App Router (Thin Server Components)
-│   │   ├── (auth)/                   # Authentication route group
-│   │   ├── dashboard/                # Main AI workspace (/dashboard)
-│   │   ├── globals.css               # Design system tokens, cubic-bezier easing
-│   │   └── layout.tsx                # Root layout with Anti-FOUC theme script
-│   ├── components/                   # Shared UI primitives
-│   │   ├── theme-provider.tsx        # Zero-FOUC 2-state theme context
-│   │   ├── theme-toggle.tsx          # Cream ☀️ / Obsidian 🌙 segmented control
-│   │   └── ui/                       # Button, Input, Modal, Dropzone primitives
-│   ├── config/                       # Type-safe environment configuration
-│   ├── features/                     # Self-contained business feature modules
-│   │   ├── auth/                     # Forms, slices, cookies, profile
-│   │   ├── chat/                     # ChatGPT-style workspace, SSE stream, citations
-│   │   ├── collections/              # Knowledge bases, CRUD modals, cascade delete
-│   │   ├── documents/                # File upload dropzone, status polling, drawer
-│   │   └── home/                     # Landing page & live document inspector
-│   └── store/                        # Central Redux store & RTK Query base slice
-│       ├── services/api-slice.ts     # Base query with token refresh mutex
-│       └── index.ts                  # Root store configuration
+## Feature Anatomy
+
+```text
+src/features/<feature>/
+├── api/          # RTK Query injectEndpoints() definitions
+├── hooks/        # State, effects, and mutation handlers
+├── components/   # Presentational UI components
+├── utils/        # Pure formatters, parsers, Zod schemas
+├── types/        # Domain TypeScript interfaces
+├── features/     # Nested sub-features (same anatomy)
+└── index.ts      # Minimal public exports for cross-feature consumers
 ```
 
----
+## Adding a New Feature
 
-## 3. Core Architectural Patterns
-
-### 3.1 Feature-Driven Modular Pattern
-All domain code is encapsulated inside `src/features/<feature-name>/`:
-- `api/`: RTK Query endpoints injected into the central `apiSlice`.
-- `components/`: UI components scoped strictly to this feature.
-- `types/`: Domain TypeScript interfaces and API payload types.
-- `utils/`: Feature-specific helper functions (e.g. byte formatting, category detection).
-- `index.ts`: Public feature barrel export.
-
-### 3.2 State Management & Network Layer
-- **Redux Toolkit Query (`src/store/services/api-slice.ts`)**:
-  - Centralized base query pointing to `/api/*` (proxied to FastAPI backend on `http://127.0.0.1:8000`).
-  - Cache tag system with automated invalidation (`User`, `Collections`, `Documents`, `Threads`).
-  - **Concurrency Mutex (`async-mutex`)**: When any query receives `HTTP 401 Unauthorized`, all in-flight requests pause while a single mutex lock dispatches `POST /auth/refresh-token`. Once cookies rotate, all pending requests replay automatically.
-- **Real-Time Streaming (`src/features/chat/utils/sse-stream.ts`)**:
-  - Consumes Server-Sent Events via `fetch` with `ReadableStreamDefaultReader` and `TextDecoder`.
-  - Dispatches typed event stream: `metadata` (citations & thread metadata) → `token` (word-by-word streaming) → `done` (latency metrics) → `error`.
-  - AbortController support allows the user to cancel generation anytime.
-
-### 3.3 Design System & Theme Engine
-- **Two Distinct Theme States**:
-  - **Light Mode: Warm Cream**
-    - Background: Canvas `#FAF8F5`, Surface `#F4EFE6`, Card `#FFFFFF`.
-    - Borders: Warm stone `#E6DFD3`.
-    - Text: Deep warm ink `#1C1917` with amber `#D97706` accents.
-  - **Dark Mode: Deep Obsidian (Default)**
-    - Background: Canvas `#0C0A09`, Surface `#141210`, Card `#191614`.
-    - Borders: Deep stone `#292524`.
-    - Text: Warm stone `#F5F5F4` with glowing amber accents.
-- **Hydration & Anti-FOUC Guard**:
-  - Subscribed via React 19's native `useSyncExternalStore` to eliminate hydration mismatch and cascading re-render warnings.
-  - Inline head script in `src/app/layout.tsx` applies `.dark` before first paint.
-- **Tactile Micro-Interactions (Emil Kowalski Philosophy)**:
-  - Buttons use responsive `active:scale-[0.98]` physical depression.
-  - Modals and drawers use hardware-accelerated transforms with `cubic-bezier(0.16, 1, 0.3, 1)`.
+1. Create `src/features/<name>/` with only the folders you need (`components/`, `hooks/`, `api/`, `types/`).
+2. Inject any new endpoints into `apiSlice` (`src/store/services/api-slice.ts`) and add a tag type if the data is cached.
+3. Keep every file ≤ 150 lines and place all interactive logic inside a `use-<name>.ts` hook.
+4. Reuse shared UI primitives from `src/components/ui/` (`Modal`, `ConfirmDialog`, `Button`, `Input`) instead of duplicating dialog or button markup.
+5. Add a short guide under `docs/features/<name>.md` covering flows, hooks, and gotchas.

@@ -3,10 +3,11 @@
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { X, FolderPlus } from "lucide-react";
+import { FolderPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useCreateCollectionMutation } from "../api/collections-api";
 import { collectionSchema, CollectionFormValues } from "../utils/collection-validation";
+import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -31,13 +32,8 @@ export function CreateCollectionModal({
     formState: { errors },
   } = useForm<CollectionFormValues>({
     resolver: zodResolver(collectionSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-    },
+    defaultValues: { name: "", description: "" },
   });
-
-  if (!isOpen) return null;
 
   const handleClose = () => {
     reset();
@@ -53,7 +49,7 @@ export function CreateCollectionModal({
         description: values.description?.trim() || undefined,
       }).unwrap();
 
-      toast.success("Collection created successfully");
+      toast.success("Collection created");
       reset();
       onClose();
       onSuccess?.();
@@ -67,94 +63,64 @@ export function CreateCollectionModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-collection-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
-      {/* Backdrop */}
-      <div
-        onClick={handleClose}
-        className="fixed inset-0 bg-stone-950/60 backdrop-blur-xs transition-opacity duration-150 animate-in fade-in"
-      />
-
-      {/* Modal Dialog */}
-      <div className="relative w-full max-w-lg rounded-2xl border border-stone-300/80 dark:border-stone-800 bg-[#FAF8F5] dark:bg-[#161311] p-6 shadow-2xl transition-all duration-150 animate-in zoom-in-95">
-        <div className="flex items-center justify-between pb-4 border-b border-stone-200 dark:border-stone-800">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center">
-              <FolderPlus className="h-4.5 w-4.5" />
-            </div>
-            <div>
-              <h2
-                id="create-collection-title"
-                className="text-base font-bold text-stone-900 dark:text-stone-100"
-              >
-                Create New Collection
-              </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                Organize your documents into a dedicated knowledge base.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 p-1 rounded-lg transition-colors cursor-pointer"
-            aria-label="Close dialog"
-          >
-            <X className="h-4 w-4" />
-          </button>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="New collection"
+      subtitle="Organize related documents together for focused Q&A."
+      disableClose={isLoading}
+      icon={
+        <div className="h-9 w-9 rounded-xl bg-amber-100/80 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+          <FolderPlus className="h-4.5 w-4.5" />
         </div>
-
+      }
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button type="button" variant="outline" size="sm" onClick={handleClose} disabled={isLoading}>
+            Cancel
+          </Button>
+          <Button type="submit" form="create-collection-form" size="sm" isLoading={isLoading}>
+            Create collection
+          </Button>
+        </div>
+      }
+    >
+      <form id="create-collection-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {serverError && (
-          <div className="mt-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300">
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-300">
             {serverError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4">
-          <Input
-            label="Collection Name"
-            placeholder="e.g. Financial Audits 2026"
-            error={errors.name?.message}
-            {...register("name")}
-            autoFocus
+        <Input
+          label="Collection name"
+          placeholder="e.g. Q3 Financial Reports"
+          error={errors.name?.message}
+          {...register("name")}
+          autoFocus
+        />
+
+        <div className="w-full space-y-1.5 text-left">
+          <label
+            htmlFor="create-collection-description"
+            className="block text-xs font-medium text-stone-700 dark:text-stone-300"
+          >
+            Description (optional)
+          </label>
+          <textarea
+            id="create-collection-description"
+            rows={3}
+            placeholder="What documents belong in this collection?"
+            className="flex w-full rounded-xl border border-stone-300 dark:border-stone-800 bg-white/90 dark:bg-stone-900/90 px-3.5 py-2.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus-visible:outline-none focus-visible:border-stone-600 dark:focus-visible:border-stone-400 focus-visible:ring-3 focus-visible:ring-stone-400/15 resize-none"
+            {...register("description")}
           />
-
-          <div className="w-full space-y-1.5 text-left">
-            <label
-              htmlFor="collection-description"
-              className="block text-xs font-medium tracking-wide text-stone-700 dark:text-stone-300"
-            >
-              Description (Optional)
-            </label>
-            <textarea
-              id="collection-description"
-              rows={3}
-              placeholder="e.g. Annual balance sheets, SEC 10-K filings, and auditor opinions."
-              className="flex w-full rounded-xl border border-stone-300 dark:border-stone-800 bg-white/90 dark:bg-stone-900/90 px-3.5 py-2.5 text-sm text-stone-900 dark:text-stone-100 placeholder:text-stone-400 dark:placeholder:text-stone-500 focus-visible:outline-none focus-visible:border-stone-600 dark:focus-visible:border-stone-400 focus-visible:ring-3 focus-visible:ring-stone-400/15 dark:focus-visible:ring-stone-500/15 transition-all duration-150 resize-none"
-              {...register("description")}
-            />
-            {errors.description && (
-              <p className="text-xs text-rose-600 dark:text-rose-400">
-                {errors.description.message}
-              </p>
-            )}
-          </div>
-
-          <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-stone-200 dark:border-stone-800">
-            <Button type="button" variant="outline" size="sm" onClick={handleClose}>
-              Cancel
-            </Button>
-            <Button type="submit" size="sm" isLoading={isLoading}>
-              Create Collection
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+          {errors.description && (
+            <p className="text-xs text-rose-600 dark:text-rose-400">
+              {errors.description.message}
+            </p>
+          )}
+        </div>
+      </form>
+    </Modal>
   );
 }

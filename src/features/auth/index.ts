@@ -11,7 +11,7 @@ export * from "./components/login-form";
 export * from "./components/login-view";
 export * from "./components/register-form";
 export * from "./components/register-view";
-export * from "./components/forgot-password-form";
+export * from "./features/password-reset/components/forgot-password-form";
 export * from "./components/forgot-password-view";
 export * from "./components/change-password-form";
 export * from "./components/account-settings-modal";

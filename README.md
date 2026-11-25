@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DocIntel AI — Frontend
 
-## Getting Started
+Web client for **DocIntel AI**: upload PDFs, contracts, and reports, organize them into collections, search inside documents, and ask questions with clickable page references.
 
-First, run the development server:
+Built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Redux Toolkit / RTK Query**, and **Tailwind CSS v4**.
+
+## Quick Start
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment variables
+cp .env.example .env
+
+# 3. Start the development server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). API requests to `/api/*` are proxied to the FastAPI backend configured in `next.config.ts` (`http://127.0.0.1:8000` by default).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start local Next.js dev server (Turbopack) |
+| `npm run build` | Production build + TypeScript verification |
+| `npm run start` | Serve production build |
+| `npm run lint` | Run ESLint (React 19 & Next.js rules) |
 
-## Learn More
+## Documentation
 
-To learn more about Next.js, take a look at the following resources:
+Each topic has its own focused guide in `docs/`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Architecture & Conventions](docs/architecture.md) — Folder structure, feature/sub-feature anatomy, 150-line limit, and how to add features.
+- [State & Data Layer](docs/state-and-data.md) — Redux store, RTK Query tags, token refresh mutex, and shared SSE client.
+- [API Contracts](docs/api-contracts.md) — Backend endpoints, auth cookies, and SSE event formats.
+- [UI & Design System](docs/ui-and-design.md) — Dual theme, shared UI primitives, motion tokens, and copywriting rules.
+- Feature Guides:
+  - [Auth](docs/features/auth.md)
+  - [Collections](docs/features/collections.md)
+  - [Documents](docs/features/documents.md)
+  - [Chat](docs/features/chat.md)

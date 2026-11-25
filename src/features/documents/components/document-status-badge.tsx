@@ -21,13 +21,12 @@ export function DocumentStatusBadge({
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 font-mono",
+            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60",
             className
           )}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <CheckCircle2 className="h-3 w-3" />
-          <span>Processed</span>
+          <span>Ready</span>
         </span>
       );
 
@@ -35,12 +34,12 @@ export function DocumentStatusBadge({
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60 font-mono",
+            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60",
             className
           )}
         >
           <Loader2 className="h-3 w-3 animate-spin text-amber-600 dark:text-amber-400" />
-          <span>Analyzing...</span>
+          <span>Preparing...</span>
         </span>
       );
 
@@ -48,7 +47,7 @@ export function DocumentStatusBadge({
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700/60 font-mono",
+            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800/60 text-stone-600 dark:text-stone-300 border border-stone-200 dark:border-stone-700/60",
             className
           )}
         >
@@ -60,14 +59,14 @@ export function DocumentStatusBadge({
     case "failed":
       return (
         <span
-          title={errorMessage || "Processing failed"}
+          title={errorMessage || "Could not prepare this document"}
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 font-mono cursor-help",
+            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 cursor-help",
             className
           )}
         >
           <AlertCircle className="h-3 w-3 text-rose-600 dark:text-rose-400" />
-          <span>Error</span>
+          <span>Issue</span>
         </span>
       );
 
@@ -75,7 +74,7 @@ export function DocumentStatusBadge({
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-mono",
+            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400",
             className
           )}
         >
