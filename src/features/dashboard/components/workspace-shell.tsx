@@ -20,12 +20,14 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     <WorkspaceProvider
       value={{
         activeCollectionId: ws.activeCollectionId,
-        activeCollectionName: ws.activeCollectionName,
+        activeDocumentId: ws.activeDocumentId,
+        activeScopeLabel: ws.activeScopeLabel,
         collectionsCount: ws.collectionsCount,
         totalDocuments: ws.totalDocuments,
         totalThreads: ws.totalThreads,
         userInitial,
         setActiveCollectionId: ws.setActiveCollectionId,
+        setActiveDocumentId: ws.setActiveDocumentId,
         selectCollectionCard: ws.handleSelectCollectionCard,
         openUploadModal: () => ws.setIsUploadModalOpen(true),
         openCreateCollectionModal: () => ws.setIsCreateModalOpen(true),

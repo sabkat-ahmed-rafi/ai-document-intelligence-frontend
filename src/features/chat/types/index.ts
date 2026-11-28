@@ -59,6 +59,8 @@ export interface SendThreadChatPayload {
   search_mode?: "hybrid" | "vector" | "keyword";
   top_k?: number;
   similarity_threshold?: number;
+  collection_id?: string | null;
+  document_id?: string | null;
 }
 
 export interface ThreadChatResponse {

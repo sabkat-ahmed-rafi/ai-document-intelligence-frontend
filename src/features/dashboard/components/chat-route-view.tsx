@@ -15,7 +15,10 @@ export function ChatRouteView() {
       activeThreadId={threadId}
       onSelectThread={ws.navigateToThread}
       activeCollectionId={ws.activeCollectionId}
-      activeCollectionName={ws.activeCollectionName}
+      activeDocumentId={ws.activeDocumentId}
+      activeScopeLabel={ws.activeScopeLabel}
+      onSelectCollection={ws.setActiveCollectionId}
+      onSelectDocument={ws.setActiveDocumentId}
       userInitial={ws.userInitial}
     />
   );

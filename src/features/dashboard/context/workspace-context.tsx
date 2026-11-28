@@ -5,12 +5,14 @@ import { Collection } from "@/features/collections/types";
 
 export interface WorkspaceContextValue {
   activeCollectionId?: string;
-  activeCollectionName: string;
+  activeDocumentId?: string;
+  activeScopeLabel: string;
   collectionsCount: number;
   totalDocuments: number;
   totalThreads: number;
   userInitial: string;
   setActiveCollectionId: (id?: string) => void;
+  setActiveDocumentId: (id?: string) => void;
   selectCollectionCard: (col: Collection) => void;
   openUploadModal: () => void;
   openCreateCollectionModal: () => void;

@@ -9,12 +9,14 @@ import { streamThreadChat } from "../../../utils/sse-stream";
 interface UseChatStreamOptions {
   activeThreadId?: string;
   activeCollectionId?: string;
+  activeDocumentId?: string;
   onSelectThread: (threadId: string) => void;
 }
 
 export function useChatStream({
   activeThreadId,
   activeCollectionId,
+  activeDocumentId,
   onSelectThread,
 }: UseChatStreamOptions) {
   const [pendingUserMessage, setPendingUserMessage] = useState<ChatMessage | null>(null);
@@ -59,6 +61,7 @@ export function useChatStream({
         const res = await createThread({
           title: titlePreview,
           collection_id: activeCollectionId || null,
+          document_id: activeDocumentId || null,
         }).unwrap();
         targetThreadId = res.data.id;
         onSelectThread(targetThreadId);
@@ -84,6 +87,8 @@ export function useChatStream({
 
     try {
       for await (const event of streamThreadChat(targetThreadId, trimmed, {
+        collection_id: activeCollectionId || null,
+        document_id: activeDocumentId || null,
         signal: controller.signal,
       })) {
         if (event.event === "metadata" && event.data.citations) {

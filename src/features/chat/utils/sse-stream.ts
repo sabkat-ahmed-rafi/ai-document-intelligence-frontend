@@ -27,6 +27,8 @@ export async function* streamThreadChat(
     search_mode?: "hybrid" | "vector" | "keyword";
     top_k?: number;
     similarity_threshold?: number;
+    collection_id?: string | null;
+    document_id?: string | null;
     signal?: AbortSignal;
   }
 ): AsyncGenerator<SSEEvent, void, unknown> {
@@ -45,6 +47,8 @@ export async function* streamThreadChat(
       search_mode: options?.search_mode ?? "hybrid",
       top_k: options?.top_k ?? 5,
       similarity_threshold: options?.similarity_threshold ?? 0.0,
+      ...(options?.collection_id ? { collection_id: options.collection_id } : {}),
+      ...(options?.document_id ? { document_id: options.document_id } : {}),
     }),
     signal: options?.signal,
   });

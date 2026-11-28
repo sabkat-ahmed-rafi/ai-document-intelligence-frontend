@@ -15,7 +15,10 @@ interface ChatViewProps {
   activeThreadId?: string;
   onSelectThread: (threadId: string) => void;
   activeCollectionId?: string;
-  activeCollectionName?: string;
+  activeDocumentId?: string;
+  activeScopeLabel: string;
+  onSelectCollection: (collectionId?: string) => void;
+  onSelectDocument: (documentId?: string) => void;
   userInitial?: string;
 }
 
@@ -23,7 +26,10 @@ export function ChatView({
   activeThreadId,
   onSelectThread,
   activeCollectionId,
-  activeCollectionName,
+  activeDocumentId,
+  activeScopeLabel,
+  onSelectCollection,
+  onSelectDocument,
   userInitial = "U",
 }: ChatViewProps) {
   const [selectedCitation, setSelectedCitation] = useState<CitationSource | null>(null);
@@ -41,7 +47,12 @@ export function ChatView({
     messagesEndRef,
     handleSendMessage,
     handleStopGenerating,
-  } = useChatStream({ activeThreadId, activeCollectionId, onSelectThread });
+  } = useChatStream({
+    activeThreadId,
+    activeCollectionId,
+    activeDocumentId,
+    onSelectThread,
+  });
 
   const handleFileDrop = (files: File[]) => {
     setDroppedFiles(files);
@@ -56,9 +67,7 @@ export function ChatView({
   const hasConversation =
     Boolean(activeThreadId) || Boolean(pendingUserMessage) || streamingContent !== null;
   const isEmptyThread =
-    persistedMessages.length === 0 &&
-    !pendingUserMessage &&
-    streamingContent === null;
+    persistedMessages.length === 0 && !pendingUserMessage && streamingContent === null;
 
   return (
     <div className="flex-1 flex h-full relative overflow-hidden bg-[#FAF8F5] dark:bg-[#0C0A09]">
@@ -67,7 +76,7 @@ export function ChatView({
           {!hasConversation || (isEmptyThread && !isThreadLoading) ? (
             <ChatWelcomeCanvas
               onSelectPrompt={handleSendMessage}
-              activeCollectionName={activeCollectionName}
+              activeCollectionName={activeScopeLabel}
               onOpenUpload={() => setIsUploadOpen(true)}
               onFileDrop={handleFileDrop}
             />
@@ -90,10 +99,7 @@ export function ChatView({
               ))}
 
               {pendingUserMessage && (
-                <ChatMessageBubble
-                  message={pendingUserMessage}
-                  userInitial={userInitial}
-                />
+                <ChatMessageBubble message={pendingUserMessage} userInitial={userInitial} />
               )}
 
               {isStreaming && streamingContent !== null && (
@@ -119,7 +125,11 @@ export function ChatView({
           onSendMessage={handleSendMessage}
           isLoading={isStreaming}
           onStopGenerating={handleStopGenerating}
-          activeCollectionName={activeCollectionName}
+          activeScopeLabel={activeScopeLabel}
+          activeCollectionId={activeCollectionId}
+          activeDocumentId={activeDocumentId}
+          onSelectCollection={onSelectCollection}
+          onSelectDocument={onSelectDocument}
           onOpenUpload={() => setIsUploadOpen(true)}
         />
       </div>

@@ -24,7 +24,8 @@ export function useWorkspace() {
   const activeThreadId = typeof params?.threadId === "string" ? params.threadId : undefined;
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [activeCollectionId, setActiveCollectionId] = useState<string | undefined>(undefined);
+  const [activeCollectionId, setActiveCollectionIdState] = useState<string | undefined>(undefined);
+  const [activeDocumentId, setActiveDocumentIdState] = useState<string | undefined>(undefined);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -38,16 +39,35 @@ export function useWorkspace() {
     () => collectionsData?.data?.collections ?? [],
     [collectionsData?.data?.collections]
   );
+  const documents = useMemo(
+    () => documentsData?.data?.documents ?? [],
+    [documentsData?.data?.documents]
+  );
 
   const collectionsCount = collectionsData?.data?.total ?? collections.length;
-  const totalDocuments =
-    documentsData?.data?.total ?? documentsData?.data?.documents?.length ?? 0;
+  const totalDocuments = documentsData?.data?.total ?? documents.length;
   const totalThreads = threadsData?.data?.total ?? threadsData?.data?.items?.length ?? 0;
 
-  const activeCollectionName = useMemo(() => {
-    if (!activeCollectionId) return "All documents";
-    return collections.find((c) => c.id === activeCollectionId)?.name ?? "All documents";
-  }, [activeCollectionId, collections]);
+  const setActiveCollectionId = (id?: string) => {
+    setActiveCollectionIdState(id);
+    if (id !== undefined) setActiveDocumentIdState(undefined);
+  };
+
+  const setActiveDocumentId = (id?: string) => {
+    setActiveDocumentIdState(id);
+    if (id !== undefined) setActiveCollectionIdState(undefined);
+  };
+
+  const activeScopeLabel = useMemo(() => {
+    if (activeDocumentId) {
+      const doc = documents.find((d) => d.id === activeDocumentId);
+      return doc?.title || doc?.original_filename || "Selected document";
+    }
+    if (activeCollectionId) {
+      return collections.find((c) => c.id === activeCollectionId)?.name ?? "All documents";
+    }
+    return "All documents";
+  }, [activeDocumentId, activeCollectionId, documents, collections]);
 
   const handleNewChat = () => router.push("/dashboard");
   const handleSelectThread = (threadId: string) => router.push(`/dashboard/chat/${threadId}`);
@@ -69,9 +89,7 @@ export function useWorkspace() {
   };
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.replace("/login");
-    }
+    if (!isLoading && !isAuthenticated) router.replace("/login");
   }, [isLoading, isAuthenticated, router]);
 
   useEffect(() => {
@@ -95,7 +113,9 @@ export function useWorkspace() {
     setIsSidebarCollapsed,
     activeCollectionId,
     setActiveCollectionId,
-    activeCollectionName,
+    activeDocumentId,
+    setActiveDocumentId,
+    activeScopeLabel,
     collectionsCount,
     totalDocuments,
     totalThreads,

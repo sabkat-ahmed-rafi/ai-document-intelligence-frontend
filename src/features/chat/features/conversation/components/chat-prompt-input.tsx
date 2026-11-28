@@ -1,14 +1,19 @@
 "use client";
 
 import React, { useState, useRef, useEffect, KeyboardEvent } from "react";
-import { ArrowUp, Paperclip, Square, Folder } from "lucide-react";
+import { ArrowUp, Paperclip, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChatScopePicker } from "./chat-scope-picker";
 
 interface ChatPromptInputProps {
   onSendMessage: (text: string) => void;
   isLoading: boolean;
   onStopGenerating?: () => void;
-  activeCollectionName?: string;
+  activeScopeLabel: string;
+  activeCollectionId?: string;
+  activeDocumentId?: string;
+  onSelectCollection: (collectionId?: string) => void;
+  onSelectDocument: (documentId?: string) => void;
   onOpenUpload: () => void;
   placeholder?: string;
 }
@@ -17,7 +22,11 @@ export function ChatPromptInput({
   onSendMessage,
   isLoading,
   onStopGenerating,
-  activeCollectionName,
+  activeScopeLabel,
+  activeCollectionId,
+  activeDocumentId,
+  onSelectCollection,
+  onSelectDocument,
   onOpenUpload,
   placeholder = "Ask a question about your documents...",
 }: ChatPromptInputProps) {
@@ -53,12 +62,14 @@ export function ChatPromptInput({
     <div className="w-full max-w-3xl mx-auto px-4 pb-4 sm:pb-6">
       <div className="relative rounded-2xl border border-stone-300/90 dark:border-stone-800 bg-white/95 dark:bg-[#141210]/95 backdrop-blur-md shadow-lg transition-[border-color,box-shadow] focus-within:border-stone-400 dark:focus-within:border-stone-700 focus-within:shadow-xl p-2.5 space-y-2">
         <div className="flex items-center justify-between px-1">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-900 text-[11px] text-stone-600 dark:text-stone-400">
-            <Folder className="h-3 w-3 text-amber-600" />
-            <span className="truncate max-w-[220px]">
-              {activeCollectionName || "All documents"}
-            </span>
-          </div>
+          <ChatScopePicker
+            activeScopeLabel={activeScopeLabel}
+            activeCollectionId={activeCollectionId}
+            activeDocumentId={activeDocumentId}
+            onSelectCollection={onSelectCollection}
+            onSelectDocument={onSelectDocument}
+            onOpenUpload={onOpenUpload}
+          />
         </div>
 
         <div className="flex items-end gap-2 px-1">
